@@ -156,6 +156,9 @@ p { max-width: var(--measure); }
 .pair article { border-left: 4px solid var(--glass); padding-left: 20px; }
 .tags { font-family: var(--display); font-size: 0.9rem; color: var(--muted); margin-top: 10px; }
 
+.post { border-left: 4px solid var(--signal); padding-left: 20px; max-width: var(--measure); }
+.post-date { font-family: var(--display); color: var(--muted); font-size: 0.95rem; margin: 0 0 6px; }
+
 /* experience: a real timeline, so years lead */
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline li { display: grid; grid-template-columns: 170px 1fr; gap: 28px; padding: 22px 0; border-bottom: 1px solid var(--line); }
@@ -194,6 +197,7 @@ footer { padding: 32px 0 48px; color: var(--muted); font-size: 0.95rem; }
     <a class="me" href="#top"><img src="https://avatars.githubusercontent.com/akhterquddus-ops?s=72" alt="" width="36" height="36">Akhtar Quddus</a>
     <nav aria-label="Sections">
       <a href="#products">Products</a>
+      <a href="#blog">Blog</a>
       <a href="#experience">Experience</a>
       <a href="#skills">Skills</a>
       <a href="#contact">Contact</a>
@@ -279,6 +283,17 @@ footer { padding: 32px 0 48px; color: var(--muted); font-size: 0.95rem; }
           <p class="tags">Kaggle Gemma 4 paper track · <a href="https://github.com/akhterquddus-ops/plsql-fix">Code</a> · <a href="https://www.kaggle.com/datasets/muhammadakhtarquddus/plsql-fix-bug-fix-benchmark-for-local-agents">Dataset</a> · <a href="https://www.kaggle.com/code/muhammadakhtarquddus/plsql-fix-reproduce-the-paper-s-tables">Notebook</a></p>
         </article>
       </div>
+    </section>
+
+    <section id="blog" aria-labelledby="blog-h">
+      <h2 id="blog-h">Blog</h2>
+      <p class="sub">Notes from building tools for utilities.</p>
+      <article class="post">
+        <p class="post-date">2 December 2026 · Kiroween 2026</p>
+        <h3><a href="blog/grave-digger-kiro.html">Raising legacy billing code from the dead with Kiro, and proving it</a></h3>
+        <p>A Python port that matched every test bill from the old system was still wrong. How I built Grave Digger with Kiro specs, steering, hooks, an Oracle MCP server and property-based testing, and how it caught a one-rupee rounding bug.</p>
+        <p class="tags"><a href="blog/grave-digger-kiro.html">Read the post</a> · <a href="https://grave-digger.streamlit.app">Try Grave Digger</a></p>
+      </article>
     </section>
 
     <section id="experience" aria-labelledby="experience-h">
