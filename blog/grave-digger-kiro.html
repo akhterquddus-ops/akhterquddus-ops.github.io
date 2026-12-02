@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raising legacy billing code from the dead with Kiro, and proving it | Akhtar Quddus</title>
+<meta name="description" content="How I used Kiro specs, steering, hooks, an Oracle MCP server and property-based testing to port legacy PL/SQL billing code to Python and prove it bills exactly like real Oracle. Built for Kiroween 2026.">
+<meta name="author" content="Muhammad Akhtar Quddus">
+<link rel="canonical" href="https://akhterquddus-ops.github.io/blog/grave-digger-kiro.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Raising legacy billing code from the dead with Kiro, and proving it">
+<meta property="og:description" content="A Python port that matched every test bill from the old system was still wrong. Here is how Kiro helped me catch it.">
+<meta property="og:url" content="https://akhterquddus-ops.github.io/blog/grave-digger-kiro.html">
+<meta property="og:image" content="https://avatars.githubusercontent.com/akhterquddus-ops">
+<meta property="article:published_time" content="2026-12-02">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317242e'/%3E%3Cpath d='M18 4 8 18h7l-2 10 11-15h-7z' fill='%23f0b81e'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Raising legacy billing code from the dead with Kiro, and proving it","datePublished":"2026-12-02","author":{"@type":"Person","name":"Muhammad Akhtar Quddus","url":"https://akhterquddus-ops.github.io/"},"url":"https://akhterquddus-ops.github.io/blog/grave-digger-kiro.html"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #17242e; --paper: #f5f7f6; --glass: #e6eee8; --signal: #f0b81e;
+  --line: #c9d3cd; --muted: #4f5d66; --link: #135e6b;
+  --display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --text: "Source Serif 4", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--text); font-size: 1.125rem; line-height: 1.65; }
+a { color: var(--link); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; border-radius: 2px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 24px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--line); font-family: var(--display); font-size: 0.95rem; }
+.top .me { display: flex; align-items: center; gap: 12px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.top .me img { width: 36px; height: 36px; border-radius: 50%; }
+.top nav a { color: var(--ink); text-decoration: none; font-weight: 600; }
+.kicker { font-family: var(--display); font-weight: 700; color: var(--muted); font-size: 0.95rem; margin: 48px 0 10px; }
+h1 { font-family: var(--display); font-stretch: 80%; font-weight: 800; font-size: clamp(2.1rem, 5vw, 3.2rem); line-height: 1.02; margin: 0 0 18px; }
+.lede { font-size: 1.25rem; margin: 0 0 12px; }
+.meta { font-family: var(--display); color: var(--muted); font-size: 0.95rem; margin: 0 0 36px; }
+h2 { font-family: var(--display); font-weight: 800; font-stretch: 85%; font-size: 1.7rem; line-height: 1.15; margin: 44px 0 10px; }
+.links { display: flex; flex-wrap: wrap; gap: 12px; font-family: var(--display); margin: 8px 0 8px; }
+.btn { display: inline-block; padding: 11px 18px; border-radius: 4px; font-weight: 700; text-decoration: none; border: 2px solid var(--ink); color: var(--ink); }
+.btn.primary { background: var(--ink); color: var(--paper); }
+.btn:hover { filter: brightness(1.15); }
+.facts { list-style: none; padding: 0; margin: 22px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.facts li { font-family: var(--display); background: var(--glass); border-radius: 10px; padding: 14px 16px; }
+.facts strong { display: block; font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.facts span { font-size: 0.9rem; color: var(--muted); }
+.ghost { background: var(--ink); color: var(--paper); border-radius: 14px; padding: 22px 24px; margin: 22px 0; }
+.ghost b { color: var(--signal); }
+.ghost code { background: #2b3d4a; color: var(--paper); }
+table { width: 100%; border-collapse: collapse; font-size: 1rem; margin: 16px 0; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--display); font-weight: 700; }
+td:first-child { font-family: var(--display); font-weight: 700; white-space: nowrap; }
+code { font-size: 0.92em; background: var(--glass); padding: 1px 5px; border-radius: 4px; }
+.note { color: var(--muted); font-size: 1rem; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 44px; }
+footer { padding: 28px 0 48px; color: var(--muted); font-size: 0.95rem; }
+@media (max-width: 640px) {
+  .facts { grid-template-columns: 1fr; }
+  td:first-child { white-space: normal; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="me" href="/"><img src="https://avatars.githubusercontent.com/akhterquddus-ops?s=72" alt="" width="36" height="36">Akhtar Quddus</a>
+    <nav aria-label="Site"><a href="/#products">Products</a></nav>
+  </header>
+
+  <main>
+    <article>
+      <p class="kicker">Kiroween 2026 · Resurrection</p>
+      <h1>Raising legacy billing code from the dead with Kiro, and proving it</h1>
+      <p class="lede">A Python port that matched every test bill from the old system was still wrong. Here is how I built Grave Digger with Kiro, and how it caught the bug.</p>
+      <p class="meta">Muhammad Akhtar Quddus · 2 December 2026 · 6 minute read</p>
+
+      <div class="links">
+        <a class="btn primary" href="https://grave-digger.streamlit.app">Try the live app</a>
+        <a class="btn" href="https://youtu.be/KYHCp-cCY8E">Watch the 2:45 demo</a>
+        <a class="btn" href="https://github.com/akhterquddus-ops/grave-digger">Code on GitHub</a>
+      </div>
+
+      <h2>The problem I have lived with for 18 years</h2>
+      <p>I have spent my career in utility billing: more than 20 SAP IS-U projects and a 1.2-million smart-meter rollout. Every utility I worked with runs on billing code that nobody alive fully understands. When it is time to migrate, the hard part is not translating the old code. The hard part is <strong>proving</strong> that the new system bills every customer exactly like the old one. Without that proof, migrations run for years, and a one-rupee difference repeated across a million customers becomes a regulator's problem.</p>
+      <p>For the Kiroween hackathon I built <strong>Grave Digger</strong>, a tool that takes an old Oracle PL/SQL billing package, explains it in plain English, ports it to modern Python, and proves the port is right against the real Oracle database. The legacy package is synthetic, written for this project in the style of the 2000s; no real utility code or data is used.</p>
+
+      <ul class="facts">
+        <li><strong>2,000</strong><span>random bills, 0 mismatches against real Oracle on every push</span></li>
+        <li><strong>8 / 8</strong><span>hidden business rules found, each tied to its code lines</span></li>
+        <li><strong>65</strong><span>ghosts caught in a port that passed every old test bill</span></li>
+      </ul>
+
+      <h2>How Kiro built it</h2>
+      <p>I used Kiro from the first commit. My rule was simple: I wrote the acceptance tests first, as the contract, and Kiro built each stage from a spec without ever changing a test. Seven specs later, the project had a scanner, a dependency graph, a plain-English autopsy, the Python port, the proof against Oracle, a ghost hunt and the public app. Here is what each Kiro feature did.</p>
+
+      <table>
+        <thead><tr><th>Kiro feature</th><th>What it did for Grave Digger</th></tr></thead>
+        <tbody>
+          <tr><td>Specs</td><td>One spec per stage: requirements, then design, then tasks, then code. When a test file was missing, Kiro stopped and said so instead of guessing the contract. In one review task it found wrong line numbers in its own spec and fixed them.</td></tr>
+          <tr><td>Steering</td><td>Five files kept every session on the same rules. The most important said: money is <code>Decimal</code>, round half up like Oracle, and keep legacy quirks instead of fixing them.</td></tr>
+          <tr><td>MCP</td><td>I wrote a small Oracle MCP server so Kiro could question the legacy database itself. It used it to find a price cliff (one extra unit, 300 to 301, adds Rs 2,722 to a bill) and traps that would have caused false alarms, such as Oracle dates using the Julian calendar before 1582.</td></tr>
+          <tr><td>Hooks</td><td>A prove-on-save hook. Kiro's file hooks fire when Kiro edits a file, so this became a guardrail on the AI itself: Kiro cannot change the Python port without re-running the proof.</td></tr>
+          <tr><td>Property-based testing</td><td>Hypothesis invents random customers, weighted towards the edges where legacy code breaks: exactly 300 and 301 units, meter rollover, Sunday due dates, a payment at 10 AM on the due date. Each one is billed by the old PL/SQL in Oracle and by the new Python, and every field must match.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>The ghost</h2>
+      <p>To show why the proof matters, Grave Digger includes a deliberately careless first draft of the port. It matches all five test bills from the old system. Most teams would ship it. Then the ghost hunt replays 2,006 bills that real Oracle produced, and finds 65 that are off by one rupee.</p>
+      <div class="ghost">
+        <p>The smallest ghost: the bill adds up to <b>Rs 3,086.50</b> before rounding. Oracle's <code>ROUND</code> goes half up and bills <b>Rs 3,087</b>. Python's built-in <code>round()</code> goes to the nearest even number and bills <b>Rs 3,086</b>. One rupee, on a small share of bills, every month.</p>
+      </div>
+      <p>Ordinary test data almost never lands on exactly half a rupee, which is why the bug survives normal testing. Random bills checked against the real database find it in seconds. The real port, built under the steering rule "round half up like Oracle", has zero ghosts.</p>
+
+      <h2>What I learned</h2>
+      <p><strong>Tests first makes specs land.</strong> Giving Kiro a test file as the contract produced specs that matched what I wanted on the first try, and Kiro respected "do not change the tests" the whole way through.</p>
+      <p><strong>Give the AI a way to check its own work.</strong> The MCP server and the hook mattered more than any prompt. Kiro asked the real database before writing code, and it had to re-prove the port after every edit.</p>
+      <p><strong>Translation is the easy part.</strong> Proving the translation is what makes a migration safe, and that is what I want Grave Digger to do for utilities next: ABAP for SAP IS-U and COBOL, and a migration certificate an auditor or regulator can read.</p>
+
+      <div class="links">
+        <a class="btn primary" href="https://grave-digger.streamlit.app">Try Grave Digger</a>
+        <a class="btn" href="https://github.com/akhterquddus-ops/grave-digger/blob/main/docs/HOW_WE_USED_KIRO.md">The full Kiro write-up</a>
+        <a class="btn" href="https://devpost.com/software/grave-digger">Devpost project</a>
+      </div>
+
+      <p class="note">Built with <a href="https://kiro.dev">Kiro</a> for the Kiroween 2026 hackathon. #KiroweenHackathon26. Grave Digger is open source under the MIT licence and is a project of <a href="https://asaandigitalsolutions.com/#grave-digger">AsaanDigital Applications</a>.</p>
+    </article>
+  </main>
+
+  <footer><a href="/">Muhammad Akhtar Quddus</a>, Islamabad, Pakistan.</footer>
+</div>
+</body>
+</html>
